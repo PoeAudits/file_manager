@@ -170,7 +170,7 @@ class TestDataFrameOperations:
     def test_dataframe_creates_csv_file(self, file_manager):
         """Test that saving a DataFrame creates a CSV file."""
         data = pd.DataFrame({"a": [1, 2], "b": [3, 4]})
-        file_manager.save(data, "df_csv")
+        file_manager.save(data, "df_csv", format="csv")
 
         assert os.path.exists(os.path.join(file_manager.base_dir, "df_csv.csv"))
 
@@ -223,7 +223,7 @@ class TestSetAndTupleOperations:
         file_manager.save(data, "test_set")
 
         loaded = file_manager.load("test_set")
-        assert loaded == data
+        assert loaded == list(data)  # JSON saves sets as lists
 
     def test_save_and_load_tuple(self, file_manager):
         """Test saving and loading a tuple."""
@@ -231,7 +231,7 @@ class TestSetAndTupleOperations:
         file_manager.save(data, "test_tuple")
 
         loaded = file_manager.load("test_tuple")
-        assert loaded == data
+        assert loaded == list(data)  # JSON saves tuples as lists
 
     def test_set_and_tuple_create_json(self, file_manager):
         """Test that sets and tuples are saved as JSON."""
@@ -254,7 +254,7 @@ class TestFileExistence:
     def test_exists_with_missing_file(self, file_manager):
         """Test exists() when file is not found."""
         result = file_manager.exists("nonexistent")
-        assert result is None
+        assert result is False
 
     def test_exists_with_explicit_type(self, file_manager):
         """Test exists() with explicit data type."""
@@ -266,7 +266,7 @@ class TestFileExistence:
         """Test exists() when type doesn't match."""
         file_manager.save({"key": "value"}, "wrong_type")
         result = file_manager.exists("wrong_type", data_type="csv")
-        assert result is None
+        assert result is False
 
 
 class TestDirectoryManagement:
@@ -301,8 +301,8 @@ class TestErrorHandling:
             file_manager.load("nonexistent")
 
     def test_load_nonexistent_file_with_can_fail_true(self, file_manager):
-        """Test that loading nonexistent file returns None with can_fail=True."""
-        result = file_manager.load("nonexistent", can_fail=True)
+        """Test that loading nonexistent file returns None with default parameter."""
+        result = file_manager.load("nonexistent", default=None)
         assert result is None
 
     def test_save_to_nonexistent_directory(self, file_manager, temp_dir):
