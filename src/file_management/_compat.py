@@ -10,12 +10,7 @@ import sys
 from typing import Any, TYPE_CHECKING
 
 if TYPE_CHECKING:
-    import pandas as pd
-    import pyarrow
-    from datasets import Dataset
-    import yaml
-    import tomli
-    import tomli_w
+    pass
 
 # Cached availability flags
 _PANDAS_AVAILABLE: bool | None = None

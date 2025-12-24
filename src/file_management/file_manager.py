@@ -20,10 +20,8 @@ from .formats.toml_handler import TomlHandler
 from .formats.parquet_handler import ParquetHandler
 from .formats.dataset_handler import DatasetHandler
 from ._compat import (
-    is_pandas_available,
     is_pandas_dataframe,
     is_hf_dataset,
-    get_pandas,
 )
 
 logger = logging.getLogger(__name__)
@@ -162,7 +160,9 @@ class FileManager:
         # Check for HuggingFace dataset (directory-based)
         if data_type == "dataset":
             ds_path = os.path.join(dir_path, filename)
-            if DatasetHandler.exists(ds_path):
+            if os.path.isdir(ds_path) and os.path.exists(
+                os.path.join(ds_path, "dataset_info.json")
+            ):
                 return ds_path
             return None
 
@@ -184,7 +184,7 @@ class FileManager:
 
         # Check for dataset directory
         ds_path = os.path.join(dir_path, filename)
-        if DatasetHandler.exists(ds_path):
+        if os.path.isdir(ds_path) and os.path.exists(os.path.join(ds_path, "dataset_info.json")):
             return ds_path
 
         return None
@@ -365,7 +365,6 @@ class FileManager:
         """Save pandas DataFrame. Default Parquet, supports CSV via format param."""
         # Determine format (default is now Parquet)
         if format == "csv":
-            pd = get_pandas()
             path = os.path.join(dir_path, f"{filename}.csv")
             data.to_csv(path, index=False)
             logger.info(f"Saved DataFrame as CSV: {path}")
@@ -429,7 +428,7 @@ class FileManager:
 
         # Check for dataset directory
         ds_path = os.path.join(dir_path, filename)
-        if DatasetHandler.exists(ds_path):
+        if os.path.isdir(ds_path) and os.path.exists(os.path.join(ds_path, "dataset_info.json")):
             return DatasetHandler.load(ds_path)
 
         # Not found
@@ -449,10 +448,20 @@ class FileManager:
         if not handler:
             raise ValueError(f"Unsupported data type: {data_type}")
 
+        # Check if handler is available (for optional dependencies)
+        if hasattr(handler, "is_available"):
+            if not handler.is_available():
+                raise ImportError(
+                    f"Handler for {data_type} is not available. "
+                    f"Install required dependencies to use this format."
+                )
+
         # Special case for datasets (directory-based)
         if data_type == "dataset":
             ds_path = os.path.join(dir_path, filename)
-            if DatasetHandler.exists(ds_path):
+            if os.path.isdir(ds_path) and os.path.exists(
+                os.path.join(ds_path, "dataset_info.json")
+            ):
                 return DatasetHandler.load(ds_path)
             if default is not _MISSING:
                 return default

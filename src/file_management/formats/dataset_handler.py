@@ -3,11 +3,10 @@
 import os
 from typing import Any
 
-from .base import FormatHandler
 from .._compat import is_datasets_available, get_datasets, is_hf_dataset
 
 
-class DatasetHandler(FormatHandler):
+class DatasetHandler:
     """Handler for HuggingFace Datasets."""
 
     extensions = ["dataset"]  # Datasets are directories, not files
@@ -40,9 +39,3 @@ class DatasetHandler(FormatHandler):
         """Load HuggingFace Dataset from disk."""
         datasets = get_datasets()
         return datasets.load_from_disk(path)
-
-    @classmethod
-    def exists(cls, path: str) -> bool:
-        """Check if a dataset exists at the given path."""
-        # Datasets are directories with specific structure
-        return os.path.isdir(path) and os.path.exists(os.path.join(path, "dataset_info.json"))

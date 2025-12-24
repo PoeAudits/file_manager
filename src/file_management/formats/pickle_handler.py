@@ -1,12 +1,13 @@
 """Pickle format handler."""
 
 import pickle
-from typing import Any
+import os
+import tempfile
+import shutil
+from typing import Any, Callable
 
-from .base import FormatHandler
 
-
-class PickleHandler(FormatHandler):
+class PickleHandler:
     """Handler for pickle files."""
 
     extensions = ["pkl", "pickle"]
@@ -17,6 +18,36 @@ class PickleHandler(FormatHandler):
         """Pickle handler can handle any Python object (fallback)."""
         # This is the fallback handler, so it can handle anything
         return True
+
+    @classmethod
+    def get_path(cls, filename: str, dir_path: str, ext: str | None = None) -> str:
+        """Get the full path for a file."""
+        extension = ext or cls.extensions[0]
+        return os.path.join(dir_path, f"{filename}.{extension}")
+
+    @classmethod
+    def atomic_write(cls, path: str, write_func: Callable[[str], None]) -> None:
+        """
+        Write to a temp file, then atomically rename to target path.
+
+        This prevents corrupt files from partial writes.
+
+        Args:
+            path: Target file path
+            write_func: Function that takes a path and writes to it
+        """
+        dir_path = os.path.dirname(path) or "."
+        os.makedirs(dir_path, exist_ok=True)
+
+        fd, tmp_path = tempfile.mkstemp(dir=dir_path, prefix=".tmp_", suffix=".partial")
+        try:
+            os.close(fd)
+            write_func(tmp_path)
+            shutil.move(tmp_path, path)
+        except Exception:
+            if os.path.exists(tmp_path):
+                os.unlink(tmp_path)
+            raise
 
     @classmethod
     def save(cls, data: Any, path: str) -> None:
