@@ -2,50 +2,63 @@
 File Management Library
 
 A comprehensive, type-safe library for managing file I/O, caching, and data persistence.
-Supports multiple formats: JSON, JSONL, CSV, pickle, HuggingFace Datasets, and more.
+Supports multiple formats with optional dependencies for extended functionality.
 
-Key Features:
-- Polymorphic file operations using @singledispatchmethod
+Core Features (no extra dependencies):
+- JSON, JSONL, Text, CSV, Pickle support
 - Automatic format detection and conversion
 - Built-in caching with decorators
-- Support for multiple data types (dict, list, DataFrame, Dataset, etc.)
-- Timestamp-based directory organization
+- Atomic file writes for safety
+
+Optional Features (install with extras):
+- Parquet support for DataFrames: pip install file-management[parquet]
+- YAML support: pip install file-management[yaml]
+- TOML support: pip install file-management[toml]
+- HuggingFace Datasets: pip install file-management[datasets]
+- All extras: pip install file-management[all]
 
 Example Usage:
 
-    from file_management import FileManager, Cache
+    from file_management import FileManager, Cache, cached
 
     # File operations
     fm = FileManager(base_dir="/path/to/storage")
     fm.save({"key": "value"}, "my_data")  # Auto-detects dict → JSON
     data = fm.load("my_data")
 
+    # Explicit format control
+    fm.save({"config": "value"}, "config", format="yaml")  # Save as YAML
+    fm.save(df, "data", format="parquet")  # Save DataFrame as Parquet
+
     # Caching
     cache = Cache(cache_path="/path/to/cache")
     cache.save(data, "my_cache_key")
     cached_data = cache.load("my_cache_key")
 
-    # With decorators
-    from file_management import async_cache_step, sync_cache_step
+    # Cache invalidation
+    cache.delete("specific_key")
+    cache.clear("user_*")  # Clear all keys matching pattern
+    cache.list_keys()  # List all cache keys
 
-    class MyProcessor:
-        def __init__(self):
-            self.cache = Cache("/path/to/cache")
-            self.cache_key = "processor_state"
+    # Decorator-based caching (works with standalone functions)
+    @cached(cache, key=lambda x, y: f"compute_{x}_{y}")
+    def compute(x, y):
+        return expensive_operation(x, y)
 
-        @async_cache_step("process_step")
-        async def process(self, data):
-            # This result is automatically cached
-            return await expensive_operation(data)
+    # Async support
+    @cached(cache, key=lambda url: f"fetch_{hash(url)}")
+    async def fetch_data(url):
+        return await http_get(url)
 
-        @sync_cache_step("analyze_step")
-        def analyze(self, data):
-            # This result is automatically cached
-            return compute_statistics(data)
+    # Method caching
+    class Processor:
+        @cached(cache, key=lambda self, data: f"{self.name}_{len(data)}")
+        def process(self, data):
+            return transform(data)
 """
 
 from .file_manager import FileManager
-from .cache import Cache, async_cache_step, sync_cache_step
+from .cache import Cache, cached, async_cache_step, sync_cache_step
 
 __version__ = "0.1.0"
 __author__ = "Thomas"
@@ -54,6 +67,8 @@ __license__ = "MIT"
 __all__ = [
     "FileManager",
     "Cache",
+    "cached",
+    # Legacy (deprecated)
     "async_cache_step",
     "sync_cache_step",
 ]
