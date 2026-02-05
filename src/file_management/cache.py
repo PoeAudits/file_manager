@@ -12,6 +12,7 @@ from functools import wraps
 import asyncio
 import hashlib
 import fnmatch
+import inspect
 import os
 import logging
 import warnings
@@ -257,7 +258,7 @@ def cached(
     """
 
     def decorator(func: Callable) -> Callable:
-        is_async = asyncio.iscoroutinefunction(func)
+        is_async = inspect.iscoroutinefunction(func)
 
         def make_key(*args, **kwargs) -> str:
             if key is None:
