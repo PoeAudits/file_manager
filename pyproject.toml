@@ -3,13 +3,13 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "file-management"
+name = "file-manager"
 version = "0.1.0"
 description = "A comprehensive file management library with caching, polymorphic I/O, and support for multiple data formats"
 readme = "README.md"
 requires-python = ">=3.10"
 license = {text = "MIT"}
-keywords = ["file-management", "caching", "storage", "datasets", "pandas"]
+keywords = ["file-manager", "caching", "storage", "datasets", "pandas"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Developers",
@@ -70,7 +70,7 @@ dev = [
 
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/file_management"]
+packages = ["src/file_manager"]
 
 [tool.black]
 line-length = 100
